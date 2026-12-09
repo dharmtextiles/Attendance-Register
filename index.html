@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Attendance Register</title>
+<meta name="theme-color" content="#27348B">
+<meta name="description" content="Daily attendance by department with a day-by-day month report.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600&display=swap">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+/* Layout: one register column with two pages (Daily, Month report). Add person, person details and Backup open as full-screen sheets over the Daily page. */
+:root {
+  color-scheme: light;
+  --bg: #F5F6FA;
+  --surface: #FFFFFF;
+  --ink: #151A2D;
+  --muted: #596079;
+  --line: #DDE1EC;
+  --accent: #27348B;
+  --on-accent: #FFFFFF;
+  --present: #2E9E63;
+  --present-soft: #DDF3E6;
+  --present-ink: #14633A;
+  --half: #D9921A;
+  --half-soft: #FBEBC9;
+  --half-ink: #75470A;
+  --absent: #D64540;
+  --absent-soft: #FCE2E0;
+  --absent-ink: #9A1B16;
+  --display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1220;
+    --surface: #171B2E;
+    --ink: #E9EBF5;
+    --muted: #9BA2BD;
+    --line: #2A3050;
+    --accent: #9BA8FF;
+    --on-accent: #0F1220;
+    --present: #3DBB78;
+    --present-soft: #163A28;
+    --present-ink: #86E3AC;
+    --half: #E0A13A;
+    --half-soft: #3B2E10;
+    --half-ink: #F4C86F;
+    --absent: #E5645C;
+    --absent-soft: #421C1B;
+    --absent-ink: #FFA199;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1220;
+  --surface: #171B2E;
+  --ink: #E9EBF5;
+  --muted: #9BA2BD;
+  --line: #2A3050;
+  --accent: #9BA8FF;
+  --on-accent: #0F1220;
+  --present: #3DBB78;
+  --present-soft: #163A28;
+  --present-ink: #86E3AC;
+  --half: #E0A13A;
+  --half-soft: #3B2E10;
+  --half-ink: #F4C86F;
+  --absent: #E5645C;
+  --absent-soft: #421C1B;
+  --absent-ink: #FFA199;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.4;
+  padding-block: max(10px, env(safe-area-inset-top, 0px)) max(32px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body.lock { overflow: hidden; }
+.app { max-width: 1240px; margin: 0 auto; }
+.sheet .app { max-width: 760px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button, input, textarea { font: inherit; }
+a { color: inherit; }
+:focus-visible, .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* header and tabs */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { min-width: 0; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; line-height: 1.1; margin: 0; text-wrap: balance; }
+.sync { display: block; margin-top: 1px; font-size: 11px; color: var(--muted); min-height: 14px; }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; gap: 3px; background: var(--line); border-radius: 10px; margin-top: 8px; max-width: 420px; }
+.tab { min-height: 30px; display: grid; place-items: center; text-align: center; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 13px; text-decoration: none; }
+.tab[aria-current="page"] { background: var(--surface); color: var(--ink); }
+#banners { display: grid; gap: 6px; margin-top: 8px; }
+#banners:empty { margin: 0; }
+.notice { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 6px 10px; border-radius: 8px; background: var(--half-soft); color: var(--half-ink); font-size: 12px; }
+.notice .link { color: var(--half-ink); text-decoration: underline; }
+
+/* buttons and inputs */
+.btn { min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.danger { color: var(--absent-ink); border-color: var(--absent); }
+.btn.dangerfill { background: var(--absent); border-color: var(--absent); color: #fff; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ibtn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; flex: none; }
+.ibtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.link { background: none; border: 0; color: var(--accent); font-weight: 600; font-size: 13px; cursor: pointer; padding: 6px 4px; min-height: 32px; }
+.link:disabled { color: var(--muted); opacity: 0.6; cursor: not-allowed; }
+.input { width: 100%; min-height: 34px; padding: 0 10px; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+textarea.input { padding: 10px 12px; min-height: 96px; resize: vertical; }
+.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.field label, .lbl { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.err { margin: 0; font-size: 13px; color: var(--absent-ink); background: var(--absent-soft); padding: 8px 12px; border-radius: 10px; }
+.msg { margin: 16px 0 0; font-size: 13px; color: var(--present-ink); background: var(--present-soft); padding: 8px 12px; border-radius: 10px; }
+.msg.bad { color: var(--absent-ink); background: var(--absent-soft); }
+
+/* avatar */
+.avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--line); color: var(--accent); display: inline-grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; overflow: hidden; }
+.avatar.xl { width: 96px; height: 96px; font-size: 30px; }
+.des { color: var(--muted); font-weight: 400; }
+
+/* daily */
+.datebar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 8px; }
+.datetitle { min-width: 0; text-align: center; }
+.dow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.dmy { font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.15; text-wrap: balance; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.dateextras { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dateextras .input { width: auto; min-width: 130px; }
+.pastnote { font-size: 12px; color: var(--half-ink); background: var(--half-soft); padding: 2px 8px; border-radius: 999px; }
+.summary { margin-top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.sumbar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.sumbar i { display: block; height: 100%; }
+.bp { background: var(--present); }
+.bh { background: var(--half); }
+.ba { background: var(--absent); }
+.counts { display: flex; flex-wrap: wrap; gap: 2px 16px; list-style: none; margin: 6px 0 0; padding: 0; }
+.counts li { display: flex; align-items: baseline; gap: 4px; font-size: 12px; color: var(--muted); }
+.counts b { font-family: var(--display); font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--line); align-self: center; }
+.dot.p { background: var(--present); }
+.dot.h { background: var(--half); }
+.dot.a { background: var(--absent); }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.dept { margin-top: 12px; }
+.dept-head { display: flex; align-items: center; gap: 0 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.dept-head h2 { font-family: var(--display); font-weight: 700; font-size: 14px; margin: 0; }
+.dept-meta { color: var(--muted); font-size: 12px; margin-right: auto; }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+div.rows { display: block; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 4px 8px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .avatar { width: 26px; height: 26px; font-size: 10px; }
+.who { min-width: 0; display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+.who .nm { font-weight: 600; overflow-wrap: anywhere; }
+.tag { display: inline-block; margin-top: 1px; font-size: 11px; color: var(--half-ink); background: var(--half-soft); padding: 0 6px; border-radius: 999px; }
+.seg { display: inline-grid; grid-template-columns: repeat(3, 66px); gap: 4px; }
+.s { min-height: 28px; padding: 0 2px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; }
+.s.on { font-weight: 600; }
+.s.on.s-P { background: var(--present-soft); color: var(--present-ink); border-color: var(--present); }
+.s.on.s-H { background: var(--half-soft); color: var(--half-ink); border-color: var(--half); }
+.s.on.s-A { background: var(--absent-soft); color: var(--absent-ink); border-color: var(--absent); }
+@media (max-width: 520px) {
+  .row .seg { grid-template-columns: repeat(3, 56px); }
+  .row .avatar { display: none; }
+  .row .des { font-size: 12px; }
+  .sheet .input { font-size: 16px; }
+}
+@media (min-width: 900px) {
+  #roster { column-count: 2; column-gap: 16px; }
+  #roster .dept { break-inside: avoid; margin: 0 0 10px; }
+  #roster .empty { column-span: all; }
+}
+.empty { margin-top: 12px; padding: 18px 14px; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; display: grid; gap: 10px; justify-items: center; }
+.empty h2 { font-family: var(--display); font-size: 20px; margin: 0; }
+.empty p { margin: 0; color: var(--muted); max-width: 46ch; }
+
+/* former staff */
+.prow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 8px; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }
+.prow .avatar { width: 26px; height: 26px; font-size: 10px; }
+.rows .prow:first-child { border-top: 0; }
+.prow:hover { background: var(--bg); }
+.pinfo { min-width: 0; display: grid; }
+.pinfo .nm { font-weight: 600; overflow-wrap: anywhere; }
+.pinfo .sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.chev { color: var(--muted); }
+details.former { margin-top: 12px; }
+details.former summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 4px 0; }
+details.former .rows { margin-top: 4px; }
+
+/* sheets (add/edit person, backup) */
+.sheet { position: fixed; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; background: var(--bg);
+  padding-block: max(20px, env(safe-area-inset-top, 0px)) max(56px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.back { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; text-decoration: none; min-height: 36px; }
+.ptitle { font-family: var(--display); font-weight: 700; font-size: 24px; margin: 6px 0 0; overflow-wrap: anywhere; }
+.card { margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.photoblock { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.photoactions { display: grid; gap: 6px; justify-items: start; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.fields .wide { grid-column: 1 / -1; }
+.cardimg { max-width: min(100%, 420px); border-radius: 10px; border: 1px solid var(--line); display: block; }
+.pdfrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.pdfname { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.formbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.card .formbtns { margin-top: 0; }
+.danger-zone { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; background: var(--surface); }
+.danger-zone h3 { margin: 0; font-size: 15px; }
+.stat { margin: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+
+/* month report */
+.tablewrap { margin-top: 8px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table.grid { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; font-size: 12px; }
+.grid th, .grid td { padding: 3px 0; text-align: center; min-width: 25px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); white-space: nowrap; }
+.grid th:last-child, .grid td:last-child { border-right: 0; }
+.grid tbody tr:last-child td, .grid tfoot td { border-bottom: 0; }
+.grid thead th { font-weight: 600; background: var(--surface); line-height: 1.1; padding: 3px 0; }
+.grid thead th small { display: block; font-weight: 500; font-size: 10px; color: var(--muted); }
+.grid thead th.sun { background: var(--half-soft); color: var(--half-ink); }
+.grid thead th.sun small { color: var(--half-ink); }
+.grid .namecol { position: sticky; left: 0; z-index: 2; background: var(--surface); text-align: left; padding: 3px 8px; min-width: 130px; max-width: 170px; white-space: normal; overflow-wrap: anywhere; font-weight: 600; box-shadow: 1px 0 0 var(--line); }
+.grid thead th.namecol { z-index: 3; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; color: var(--muted); }
+.grid td.tot, .grid th.tot { min-width: 34px; font-weight: 600; }
+.grid td.tot.w { font-weight: 700; }
+.grid tr.deptrow td { background: var(--bg); text-align: left; padding: 2px 0; font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.grid tr.deptrow td span { position: sticky; left: 10px; display: inline-block; }
+.grid td.c { font-weight: 600; }
+.c-P { background: var(--present-soft); color: var(--present-ink); }
+.c-H { background: var(--half-soft); color: var(--half-ink); }
+.c-A { background: var(--absent-soft); color: var(--absent-ink); }
+.c-N { color: var(--muted); font-weight: 400; }
+.c-X { background: var(--bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend .sw { width: 18px; height: 18px; border-radius: 6px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 600; border: 1px solid var(--line); }
+tfoot td.namecol { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Attendance Register</h1>
+      <span class="sync" id="syncState" aria-live="polite"></span>
+    </div>
+    <a class="btn" href="#backup" id="backupBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5H7z"/><path d="M12 12v5M9.5 14.5L12 12l2.5 2.5"/></svg>Backup</a>
+  </header>
+  <nav class="tabs" aria-label="Pages">
+    <a class="tab" id="tabDaily" href="#daily">Daily</a>
+    <a class="tab" id="tabMonth" href="#month">Month report</a>
+  </nav>
+  <div id="banners"></div>
+
+  <section id="dailyView">
+    <div class="datebar">
+      <button class="ibtn" id="prevDay" aria-label="Previous day"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="datetitle"><div class="dow" id="dow"></div><div class="dmy" id="dmy"></div></div>
+      <button class="ibtn" id="nextDay" aria-label="Next day"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="toolbar">
+    <div class="dateextras">
+      <label class="sr" for="datePick">Go to date</label>
+      <input class="input" type="date" id="datePick">
+      <button class="btn" id="todayBtn">Today</button>
+      <span class="pastnote" id="pastNote" hidden>Past day: changes save to this date</span>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add person</button>
+      <button class="btn" id="restAll">Mark rest present</button>
+    </div>
+    </div>
+    <div id="summary"></div>
+    <div id="roster"></div>
+    <div id="former"></div>
+  </section>
+
+  <section id="monthView" hidden>
+    <div class="datebar">
+      <button class="ibtn" id="prevMonth" aria-label="Previous month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="datetitle"><div class="dow">Month report</div><div class="dmy" id="monthLabel"></div></div>
+      <button class="ibtn" id="nextMonth" aria-label="Next month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div id="report"></div>
+    <ul class="legend" id="legend" hidden>
+      <li><span class="sw c-P">P</span>Present</li>
+      <li><span class="sw c-H">H</span>Half day</li>
+      <li><span class="sw c-A">A</span>Absent</li>
+      <li><span class="sw c-N">·</span>Not marked</li>
+      <li><span class="sw c-X"></span>Not in register that day</li>
+    </ul>
+    <p class="hint" id="legendNote" hidden style="margin-top:8px">Worked = Present + half of Half day. Sunday columns are shaded.</p>
+  </section>
+</div>
+
+<section class="sheet" id="personView" hidden aria-label="Person details"><div class="app" id="personInner"></div></section>
+<section class="sheet" id="backupView" hidden aria-label="Backup"><div class="app" id="backupInner"></div></section>
+
+<datalist id="deptList"></datalist>
+<datalist id="desigList"></datalist>
+
+<script>
+(function () {
+  'use strict';
+  /* Optional: paste your Google OAuth Client ID here instead of typing it in the Backup screen. */
+  var GOOGLE_CLIENT_ID = '';
+  var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  var BACKUP_NAME = 'attendance-backup.json';
+
+  var S = { people: {}, att: {}, ready: false };
+  var route = { name: 'daily', id: null };
+  var IDB = null, storeOK = true, pt = null, lastSaved = 0;
+  var formKey = null, draftPhoto, draftCard, curCard = {}, formPhoto = '', backupShown = false;
+  var formerOpen = false, pendingRestore = null;
+  var cardCache = null;
+  var fileHandle = null, fileState = 'none', lastLocal = 0;
+  var token = null, tokenExp = 0, lastDrive = 0, driveErr = '';
+  var tLocal = null, tDrive = null;
+  var chain = { local: Promise.resolve(), drive: Promise.resolve() };
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmt(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayStr() { return fmt(new Date()); }
+  function parse(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return fmt(d); }
+  function addMonths(ym, n) { var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function $(id) { return document.getElementById(id); }
+  function longDate(s) { return parse(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function shortDate(s) { return parse(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function tm(t) { return new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); }
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  var viewDate = todayStr();
+  var lastToday = viewDate;
+  var reportMonth = viewDate.slice(0, 7);
+
+  /* ---------- on-device storage (IndexedDB) ---------- */
+  function openDb() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('no indexedDB')); return; }
+      var r = indexedDB.open('hazri-register', 1);
+      r.onupgradeneeded = function () { var d = r.result; d.createObjectStore('kv'); d.createObjectStore('cards'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function req(store, mode, fn) {
+    return new Promise(function (res, rej) {
+      var t = IDB.transaction(store, mode);
+      var r = fn(t.objectStore(store));
+      t.oncomplete = function () { res(r ? r.result : undefined); };
+      t.onerror = t.onabort = function () { rej(t.error); };
+    });
+  }
+  function kvGet(k) { return req('kv', 'readonly', function (s) { return s.get(k); }); }
+  function kvPut(k, v) { return req('kv', 'readwrite', function (s) { return s.put(v, k); }); }
+  function kvDel(k) { return req('kv', 'readwrite', function (s) { return s.delete(k); }); }
+  function cardGet(id) { return req('cards', 'readonly', function (s) { return s.get(id); }); }
+  function cardPut(id, v) { return req('cards', 'readwrite', function (s) { return s.put(v, id); }); }
+  function cardDel(id) { return req('cards', 'readwrite', function (s) { return s.delete(id); }); }
+  function cardClear() { return req('cards', 'readwrite', function (s) { return s.clear(); }); }
+  function cardAll() {
+    return new Promise(function (res, rej) {
+      var t = IDB.transaction('cards', 'readonly'), st = t.objectStore('cards');
+      var k = st.getAllKeys(), v = st.getAll();
+      t.oncomplete = function () { var o = {}; k.result.forEach(function (key, i) { o[key] = v.result[i]; }); res(o); };
+      t.onerror = t.onabort = function () { rej(t.error); };
+    });
+  }
+
+  function persist() { clearTimeout(pt); pt = setTimeout(flush, 250); setStatus(); }
+  function flush() {
+    clearTimeout(pt); pt = null;
+    if (!storeOK) { setStatus(); return Promise.resolve(); }
+    return kvPut('state', { people: S.people, att: S.att }).then(function () {
+      lastSaved = Date.now(); setStatus(); scheduleBackups();
+    }, function () { storeOK = false; setStatus(); renderBanner(); });
+  }
+
+  /* ---------- data helpers ---------- */
+  function rosterFor(date) {
+    var out = [];
+    Object.keys(S.people).forEach(function (id) {
+      var p = S.people[id];
+      if (!p || !p.name) return;
+      var start = p.start || '0000-00-00';
+      if (start <= date && (!p.end || date <= p.end)) {
+        out.push({ id: id, name: p.name, dept: p.dept || 'General', desig: p.desig || '', photo: p.photo || '', start: start, end: p.end || null });
+      }
+    });
+    return out;
+  }
+  function groupByDept(list) {
+    var m = {};
+    list.forEach(function (p) { (m[p.dept] = m[p.dept] || []).push(p); });
+    return Object.keys(m).sort(function (a, b) { return a.localeCompare(b); }).map(function (n) {
+      return { dept: n, people: m[n].sort(function (a, b) { return a.name.localeCompare(b.name); }) };
+    });
+  }
+  function marksFor(date) { var a = S.att[date]; return (a && a.marks) || {}; }
+  function dispName(p) { return esc(p.name) + (p.desig ? ' <span class="des">(' + esc(p.desig) + ')</span>' : ''); }
+  function initials(n) { var w = clean(n).split(' '); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase(); }
+  function avatar(p, xl) {
+    var cls = 'avatar' + (xl ? ' xl' : '');
+    if (p && p.photo) return '<img class="' + cls + '" src="' + esc(p.photo) + '" alt="">';
+    return '<span class="' + cls + '" aria-hidden="true">' + esc(initials(p ? p.name : '')) + '</span>';
+  }
+  function canonOf(field, v) {
+    var low = v.toLowerCase();
+    var ids = Object.keys(S.people);
+    for (var i = 0; i < ids.length; i++) {
+      var x = S.people[ids[i]];
+      if (x && x[field] && String(x[field]).toLowerCase() === low) return x[field];
+    }
+    return v;
+  }
+  function digits(s) { return String(s || '').replace(/\D/g, ''); }
+  function fmtAadhaar(s) { return digits(s).slice(0, 12).replace(/(\d{4})(?=\d)/g, '$1 '); }
+
+  function setMarks(date, ids, status) {
+    if (!ids.length) return;
+    var a = S.att[date] || (S.att[date] = { marks: {} });
+    if (!a.marks) a.marks = {};
+    ids.forEach(function (id) { if (status) a.marks[id] = status; else delete a.marks[id]; });
+    persist(); render();
+  }
+  function addPerson(id, rec) { S.people[id] = rec; persist(); render(); }
+  function patchPerson(id, patch) {
+    var p = S.people[id]; if (!p) return;
+    Object.keys(patch).forEach(function (k) { p[k] = patch[k]; });
+    persist(); render();
+  }
+  function saveCard(id, card) {
+    var job = card.image ? cardPut(id, { image: card.image }) : card.pdf ? cardPut(id, { pdf: card.pdf, name: card.name || '' }) : cardDel(id);
+    return job.then(function () { cardCache = null; scheduleBackups(); }, function () { showFormErr('Could not save the card file on this device.'); });
+  }
+
+  /* ---------- images ---------- */
+  function resizeImage(file, tries, square) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var out = null;
+        for (var i = 0; i < tries.length; i++) {
+          var max = tries[i][0], q = tries[i][1];
+          var c = document.createElement('canvas'), ctx = c.getContext('2d');
+          if (square) {
+            var s = Math.min(img.width, img.height);
+            c.width = c.height = max;
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, max, max);
+            ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, max, max);
+          } else {
+            var k = Math.min(1, max / Math.max(img.width, img.height));
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+          }
+          out = c.toDataURL('image/jpeg', q);
+          if (out.length <= 200000) break;
+        }
+        if (out && out.length <= 230000) res(out); else rej();
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(); };
+      img.src = url;
+    });
+  }
+  function blobToDataURL(b) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(b); });
+  }
+
+  /* ---------- routing ---------- */
+  function sheetRoute(n) { return n === 'person' || n === 'backup'; }
+  function parseRoute() {
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h === 'month') return { name: 'month', id: null };
+    if (h === 'backup') return { name: 'backup', id: null };
+    if (h === 'new-person') return { name: 'person', id: null };
+    if (h.indexOf('person-') === 0) return { name: 'person', id: h.slice(7) };
+    return { name: 'daily', id: null };
+  }
+  function onRoute() {
+    var prev = route.name;
+    route = parseRoute();
+    if (route.name !== 'person') formKey = null;
+    if (route.name !== 'backup') { backupShown = false; pendingRestore = null; }
+    if (!sheetRoute(prev) && !sheetRoute(route.name)) window.scrollTo(0, 0);
+    render();
+  }
+  window.addEventListener('hashchange', onRoute);
+  function nav(h) { if (location.hash === '#' + h) onRoute(); else location.hash = h; }
+
+  /* ---------- daily ---------- */
+  var LABEL = { P: 'Present', H: 'Half day', A: 'Absent' };
+
+  function updateLists() {
+    var d = {}, g = {};
+    Object.keys(S.people).forEach(function (id) {
+      var p = S.people[id]; if (!p) return;
+      if (p.dept) d[p.dept] = 1;
+      if (p.desig) g[p.desig] = 1;
+    });
+    function opts(o) { return Object.keys(o).sort().map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join(''); }
+    $('deptList').innerHTML = opts(d);
+    $('desigList').innerHTML = opts(g);
+  }
+
+  function rowHTML(p, marks, today) {
+    var cur = marks[p.id] || '';
+    var removed = p.end === today;
+    var seg = ['P', 'H', 'A'].map(function (s) {
+      var on = cur === s;
+      return '<button class="s s-' + s + (on ? ' on' : '') + '" data-act="mark" data-s="' + s + '" aria-pressed="' + on + '">' + LABEL[s] + '</button>';
+    }).join('');
+    return '<li class="row" data-id="' + esc(p.id) + '">' +
+      '<a class="who" href="#person-' + esc(p.id) + '">' + avatar(p) +
+      '<span><span class="nm">' + dispName(p) + '</span>' + (removed ? '<br><span class="tag">Removed. Hidden from tomorrow</span>' : '') + '</span></a>' +
+      '<div class="seg" role="group" aria-label="Attendance for ' + esc(p.name) + '">' + seg + '</div></li>';
+  }
+
+  var CHEV = '<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  function renderFormer() {
+    var today = todayStr(), box = $('former');
+    var list = Object.keys(S.people).map(function (id) {
+      var p = S.people[id];
+      return p && p.name && p.end && p.end < today ? { id: id, name: p.name, desig: p.desig || '', mobile: p.mobile || '', photo: p.photo || '', end: p.end } : null;
+    }).filter(Boolean).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (!S.ready || !list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<details class="former" id="formerBox"' + (formerOpen ? ' open' : '') + '><summary>Former staff (' + list.length + ')</summary><div class="rows">' +
+      list.map(function (p) {
+        var sub = ['Left on ' + shortDate(p.end)];
+        if (p.mobile) sub.unshift(esc(p.mobile));
+        return '<a class="prow" href="#person-' + esc(p.id) + '">' + avatar(p) + '<span class="pinfo"><span class="nm">' + dispName(p) + '</span><span class="sub">' + sub.join(' · ') + '</span></span>' + CHEV + '</a>';
+      }).join('') + '</div></details>';
+    var fb = $('formerBox');
+    fb.addEventListener('toggle', function () { formerOpen = fb.open; });
+  }
+
+  function renderDay() {
+    var today = todayStr();
+    var date = viewDate;
+    var d = parse(date);
+    $('dow').textContent = d.toLocaleDateString('en-IN', { weekday: 'long' }) + (date === today ? ' · Today' : '');
+    $('dmy').textContent = longDate(date);
+    $('datePick').value = date;
+    $('datePick').max = today;
+    $('nextDay').disabled = date >= today;
+    $('todayBtn').disabled = date === today;
+    $('pastNote').hidden = date >= today;
+
+    var roster = $('roster');
+    if (!S.ready) {
+      $('summary').innerHTML = '';
+      $('restAll').disabled = true;
+      roster.innerHTML = '<div class="empty"><p>Loading your register…</p></div>';
+      $('former').innerHTML = '';
+      return;
+    }
+    var list = rosterFor(date), marks = marksFor(date);
+    var c = { P: 0, H: 0, A: 0, N: 0 };
+    list.forEach(function (p) { var m = marks[p.id]; if (m === 'P' || m === 'H' || m === 'A') c[m]++; else c.N++; });
+    var total = list.length;
+    $('restAll').disabled = c.N === 0;
+    if (total) {
+      $('summary').innerHTML = '<div class="summary">' +
+        '<div class="sumbar" role="img" aria-label="' + c.P + ' present, ' + c.H + ' half day, ' + c.A + ' absent, ' + c.N + ' not marked">' +
+        '<i class="bp" style="flex:' + c.P + ' 1 0"></i><i class="bh" style="flex:' + c.H + ' 1 0"></i><i class="ba" style="flex:' + c.A + ' 1 0"></i></div>' +
+        '<ul class="counts">' +
+        '<li><span class="dot p"></span><b>' + c.P + '</b> Present</li>' +
+        '<li><span class="dot h"></span><b>' + c.H + '</b> Half day</li>' +
+        '<li><span class="dot a"></span><b>' + c.A + '</b> Absent</li>' +
+        '<li><span class="dot"></span><b>' + c.N + '</b> Not marked</li>' +
+        '<li><b>' + total + '</b> Total</li></ul></div>';
+    } else {
+      $('summary').innerHTML = '';
+    }
+    if (!total) {
+      var anyone = Object.keys(S.people).length > 0;
+      roster.innerHTML = '<div class="empty"><h2>' + (anyone ? 'No one was in the register on this day' : 'Your register is empty') + '</h2>' +
+        '<p>' + (anyone ? 'Names only appear from their joining date.' : 'Tap Add person to start. Every new day the same names appear here again, until you remove them.') + '</p>' +
+        '<button class="btn primary" data-act="openadd">Add person</button></div>';
+    } else {
+      roster.innerHTML = groupByDept(list).map(function (g) {
+        var marked = g.people.filter(function (p) { return marks[p.id]; }).length;
+        var unmarked = g.people.length - marked;
+        return '<section class="dept" data-dept="' + esc(g.dept) + '">' +
+          '<div class="dept-head"><h2>' + esc(g.dept) + '</h2><span class="dept-meta">' + marked + ' of ' + g.people.length + ' marked</span>' +
+          '<button class="link" data-act="restdept"' + (unmarked ? '' : ' disabled') + '>Mark rest present</button></div>' +
+          '<ul class="rows">' + g.people.map(function (p) { return rowHTML(p, marks, today); }).join('') + '</ul></section>';
+      }).join('');
+    }
+    renderFormer();
+  }
+
+  /* ---------- person sheet ---------- */
+  function fieldHTML(id, label, val, attrs, cls) {
+    return '<div class="field' + (cls ? ' ' + cls : '') + '"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" value="' + esc(val || '') + '" ' + (attrs || '') + '></div>';
+  }
+  function renderPerson() {
+    var box = $('personInner');
+    var key = route.id || 'new';
+    if (!S.ready) { box.innerHTML = '<div class="empty"><p>Loading your register…</p></div>'; formKey = null; return; }
+    if (formKey === key) return;
+    var p = route.id ? S.people[route.id] : null;
+    var back = '<a class="back" href="#daily"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Daily</a>';
+    if (route.id && (!p || !p.name)) {
+      box.innerHTML = back + '<div class="empty"><h2>Person not found</h2><p>This person may have been deleted.</p></div>';
+      formKey = null; return;
+    }
+    formKey = key; draftPhoto = undefined; draftCard = undefined; curCard = {}; formPhoto = p ? (p.photo || '') : '';
+    var today = todayStr();
+    var isNew = !p;
+    var h = back;
+    h += '<h2 class="ptitle">' + (isNew ? 'Add person' : esc(p.name)) + '</h2>';
+    h += '<form id="pForm" autocomplete="off" novalidate>';
+    h += '<div class="card">';
+    h += '<div class="photoblock"><div id="pAvatar">' + avatar({ name: p ? p.name : '', photo: formPhoto }, true) + '</div>' +
+      '<div class="photoactions"><label class="btn" id="photoLbl"><input class="sr" type="file" id="photoInput" accept="image/*"><span id="photoTxt">' + (formPhoto ? 'Change photo' : 'Add photo') + '</span></label>' +
+      '<button type="button" class="link" data-act="rmphoto" id="rmPhoto"' + (formPhoto ? '' : ' hidden') + '>Remove photo</button></div></div>';
+    h += '<div class="fields">' +
+      fieldHTML('fName', 'Name', p ? p.name : '', 'maxlength="60" required') +
+      fieldHTML('fDept', 'Department', p ? p.dept : '', 'maxlength="40" required list="deptList" placeholder="e.g. Stitching"') +
+      fieldHTML('fDesig', 'Designation', p ? p.desig : '', 'maxlength="40" list="desigList" placeholder="e.g. Supervisor"') +
+      fieldHTML('fMobile', 'Mobile number', p ? p.mobile : '', 'maxlength="16" inputmode="tel"') +
+      fieldHTML('fAadhaar', 'Aadhaar number', fmtAadhaar(p ? p.aadhaar : ''), 'maxlength="14" inputmode="numeric" placeholder="0000 0000 0000"') +
+      fieldHTML('fRef', 'Reference by', p ? p.ref : '', 'maxlength="60"') +
+      fieldHTML('fStart', 'Joining date', p ? p.start : today, 'type="date"') +
+      '<div class="field wide"><label for="fNotes">Other details</label><textarea class="input" id="fNotes" maxlength="1000" placeholder="Address, bank details, skills, anything else">' + esc(p ? p.notes : '') + '</textarea></div>' +
+      '</div>';
+    h += '<p class="hint">Joining date is the first day this person shows on the Daily page.</p>';
+    h += '</div>';
+    h += '<div class="card"><div class="lbl">Aadhaar card (photo or PDF)</div><div id="cardBox"><p class="hint">' + (isNew ? 'Nothing added yet.' : 'Loading…') + '</p></div>' +
+      '<div class="photoactions"><label class="btn"><input class="sr" type="file" id="cardInput" accept="image/*,application/pdf,.pdf"><span id="cardTxt">Add photo or PDF</span></label>' +
+      '<button type="button" class="link" data-act="rmcard" id="rmCard" hidden>Remove card file</button></div></div>';
+    h += '<p class="err" id="pErr" role="alert" hidden style="margin-top:16px"></p>';
+    h += '<div class="formbtns"><button type="submit" class="btn primary">' + (isNew ? 'Add to register' : 'Save changes') + '</button><a class="btn" href="#daily">Cancel</a></div>';
+    h += '</form>';
+    if (p) {
+      h += '<div class="danger-zone" id="dz">';
+      if (p.end && p.end < today) {
+        h += '<h3>Left on ' + esc(shortDate(p.end)) + '</h3><p class="hint">Past attendance is kept. Bring them back to show them on the Daily page again.</p><div><button class="btn" data-act="restore">Bring back to register</button></div>';
+      } else if (p.end === today) {
+        h += '<h3>Hidden from tomorrow</h3><p class="hint">They still show today. From tomorrow they are gone from the Daily page.</p><div><button class="btn" data-act="restore">Undo remove</button></div>';
+      } else {
+        h += '<h3>Remove from register</h3><p class="hint">They still show today and disappear from tomorrow. Past attendance is kept.</p><div id="rmArea"><button class="btn danger" data-act="askremove">Remove ' + esc(p.name) + '</button></div>';
+      }
+      h += '</div>';
+    }
+    box.innerHTML = h;
+    $('personView').scrollTop = 0;
+    if (!isNew) loadCard(route.id, key); else if (!isNew) showCard();
+    if (isNew) $('fName').focus();
+  }
+  function showCard() {
+    var box = $('cardBox'); if (!box) return;
+    var c = draftCard !== undefined ? draftCard : curCard;
+    var has = !!(c.image || c.pdf);
+    if (c.image) box.innerHTML = '<img class="cardimg" src="' + esc(c.image) + '" alt="Aadhaar card photo">';
+    else if (c.pdf) box.innerHTML = '<div class="pdfrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="pdfname">' + esc(c.name || 'Aadhaar card.pdf') + '</span><button type="button" class="btn" data-act="openpdf">Open PDF</button></div>';
+    else box.innerHTML = '<p class="hint">Nothing added yet.</p>';
+    $('cardTxt').textContent = has ? 'Replace file' : 'Add photo or PDF';
+    $('rmCard').hidden = !has;
+  }
+  function loadCard(id, key) {
+    cardGet(id).then(function (c) {
+      if (formKey !== key) return;
+      curCard = c || {}; showCard();
+    }, function () {
+      if (formKey !== key) return;
+      var box = $('cardBox'); if (box) box.innerHTML = '<p class="hint">Could not load the card file.</p>';
+    });
+  }
+  function showFormErr(msg) {
+    var e = $('pErr'); if (!e) return;
+    e.textContent = msg; e.hidden = false;
+    e.scrollIntoView({ block: 'center' });
+  }
+  function showPhoto() {
+    var url = draftPhoto !== undefined ? draftPhoto : formPhoto;
+    $('pAvatar').innerHTML = avatar({ name: clean($('fName').value), photo: url }, true);
+    $('photoTxt').textContent = url ? 'Change photo' : 'Add photo';
+    $('rmPhoto').hidden = !url;
+  }
+  function savePerson() {
+    var id = route.id;
+    var name = clean($('fName').value);
+    var dept = canonOf('dept', clean($('fDept').value));
+    var desig = canonOf('desig', clean($('fDesig').value));
+    var mobile = clean($('fMobile').value);
+    var aad = digits($('fAadhaar').value);
+    var ref = clean($('fRef').value);
+    var start = $('fStart').value || todayStr();
+    var notes = $('fNotes').value.trim();
+    if (!name) return showFormErr('Enter a name.');
+    if (!dept) return showFormErr('Enter a department.');
+    if (mobile) {
+      var m = digits(mobile);
+      if (m.length === 12 && m.slice(0, 2) === '91') m = m.slice(2);
+      if (m.length === 11 && m.charAt(0) === '0') m = m.slice(1);
+      if (m.length !== 10) return showFormErr('Mobile number should have 10 digits.');
+      mobile = m;
+    }
+    if (aad && aad.length !== 12) return showFormErr('Aadhaar number should have 12 digits.');
+    var today = todayStr();
+    var dup = Object.keys(S.people).some(function (k) {
+      var x = S.people[k];
+      return x && k !== id && (!x.end || x.end >= today) && (x.dept || 'General') === dept && String(x.name).toLowerCase() === name.toLowerCase();
+    });
+    if (dup) return showFormErr(name + ' is already in ' + dept + '.');
+    var rec = { name: name, dept: dept, desig: desig, mobile: mobile, aadhaar: aad, ref: ref, start: start, notes: notes };
+    var pid = id || uid();
+    if (id) {
+      if (draftPhoto !== undefined) rec.photo = draftPhoto;
+      patchPerson(id, rec);
+    } else {
+      rec.photo = draftPhoto || ''; rec.end = null;
+      addPerson(pid, rec);
+    }
+    if (draftCard !== undefined) saveCard(pid, draftCard);
+    nav('daily');
+  }
+
+  /* ---------- month report ---------- */
+  function renderMonth() {
+    var today = todayStr();
+    var ym = reportMonth;
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    $('monthLabel').textContent = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    $('nextMonth').disabled = ym >= today.slice(0, 7);
+    var box = $('report');
+    $('legend').hidden = true; $('legendNote').hidden = true;
+    if (!S.ready) { box.innerHTML = '<div class="empty"><p>Loading your register…</p></div>'; return; }
+    var n = new Date(y, m, 0).getDate();
+    var dates = [];
+    for (var i = 1; i <= n; i++) dates.push(ym + '-' + pad(i));
+    var cell = {}, seen = {}, stats = {}, dayP = {};
+    dates.forEach(function (d) {
+      if (d > today) return;
+      var marks = marksFor(d);
+      rosterFor(d).forEach(function (p) {
+        seen[p.id] = p;
+        var c = cell[p.id] || (cell[p.id] = {});
+        var s = stats[p.id] || (stats[p.id] = { P: 0, H: 0, A: 0 });
+        var v = marks[p.id];
+        if (v === 'P' || v === 'H' || v === 'A') { c[d] = v; s[v]++; if (v === 'P') dayP[d] = (dayP[d] || 0) + 1; }
+        else c[d] = 'N';
+      });
+    });
+    var people = Object.keys(seen).map(function (id) { return seen[id]; });
+    if (!people.length) {
+      box.innerHTML = '<div class="empty"><h2>No one in the register this month</h2><p>Add people on the Daily page to see them here.</p></div>';
+      return;
+    }
+    var cols = n + 5;
+    var head = '<th class="namecol">Name</th>' + dates.map(function (d) {
+      var dt = parse(d), sun = dt.getDay() === 0;
+      return '<th class="' + (sun ? 'sun' : '') + '">' + (+d.slice(8)) + '<small>' + 'SMTWTFS'.charAt(dt.getDay()) + '</small></th>';
+    }).join('') + '<th class="tot">P</th><th class="tot">H</th><th class="tot">A</th><th class="tot">Worked</th>';
+    var body = '';
+    groupByDept(people).forEach(function (g) {
+      body += '<tr class="deptrow"><td colspan="' + cols + '"><span>' + esc(g.dept) + '</span></td></tr>';
+      g.people.forEach(function (p) {
+        var c = cell[p.id] || {}, s = stats[p.id], w = s.P + s.H / 2;
+        body += '<tr><td class="namecol">' + dispName(p) + '</td>' + dates.map(function (d) {
+          var v = c[d];
+          if (!v) return '<td class="c c-X"></td>';
+          if (v === 'N') return '<td class="c c-N">·</td>';
+          return '<td class="c c-' + v + '">' + v + '</td>';
+        }).join('') + '<td class="tot">' + s.P + '</td><td class="tot">' + s.H + '</td><td class="tot">' + s.A + '</td><td class="tot w">' + (Number.isInteger(w) ? w : w.toFixed(1)) + '</td></tr>';
+      });
+    });
+    var foot = '<tr><td class="namecol">Present</td>' + dates.map(function (d) { return '<td>' + (d > today ? '' : (dayP[d] || 0)) + '</td>'; }).join('') + '<td colspan="4"></td></tr>';
+    box.innerHTML = '<div class="tablewrap"><table class="grid"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+    $('legend').hidden = false; $('legendNote').hidden = false;
+  }
+
+  /* ---------- backup: build, restore, download ---------- */
+  async function buildBackup() {
+    if (!cardCache) {
+      var all = await cardAll(), out = {};
+      for (var id in all) {
+        var c = all[id];
+        if (c.image) out[id] = { image: c.image };
+        else if (c.pdf) out[id] = { pdf: await blobToDataURL(c.pdf), name: c.name || '' };
+      }
+      cardCache = out;
+    }
+    return { app: 'hazri-register', version: 1, exportedAt: new Date().toISOString(), people: S.people, attendance: S.att, cards: cardCache };
+  }
+  async function restoreData(obj) {
+    if (!obj || obj.app !== 'hazri-register' || typeof obj.people !== 'object') throw new Error('This file is not an Attendance Register backup.');
+    S.people = obj.people || {}; S.att = obj.attendance || {};
+    await cardClear();
+    var cards = obj.cards || {};
+    for (var id in cards) {
+      var c = cards[id];
+      if (c.image) await cardPut(id, { image: c.image });
+      else if (c.pdf) { var b = await (await fetch(c.pdf)).blob(); await cardPut(id, { pdf: b, name: c.name || '' }); }
+    }
+    cardCache = null;
+    await kvPut('state', { people: S.people, att: S.att });
+    render(); scheduleBackups();
+  }
+  async function downloadBackup() {
+    var data = JSON.stringify(await buildBackup());
+    var url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = 'attendance-backup-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+
+  /* ---------- backup: auto-save to a file on this computer ---------- */
+  var fileSupported = typeof window.showSaveFilePicker === 'function';
+  async function filePerm(ask) {
+    if (!fileHandle) return false;
+    var o = { mode: 'readwrite' };
+    if ((await fileHandle.queryPermission(o)) === 'granted') return true;
+    if (ask && (await fileHandle.requestPermission(o)) === 'granted') return true;
+    return false;
+  }
+  async function writeLocalFile(ask) {
+    if (!fileHandle) return;
+    try {
+      if (!(await filePerm(ask))) { fileState = 'needperm'; return; }
+      var data = JSON.stringify(await buildBackup());
+      var w = await fileHandle.createWritable();
+      await w.write(data); await w.close();
+      fileState = 'ok'; lastLocal = Date.now();
+    } catch (e) { fileState = (e && e.name === 'NotAllowedError') ? 'needperm' : 'error'; }
+  }
+  function runLocal(ask) {
+    chain.local = chain.local.then(function () { return writeLocalFile(ask); }).then(function () { setStatus(); renderBanner(); });
+    return chain.local;
+  }
+  async function chooseBackupFile() {
+    try {
+      var h = await window.showSaveFilePicker({ suggestedName: BACKUP_NAME, types: [{ description: 'Attendance backup', accept: { 'application/json': ['.json'] } }] });
+      fileHandle = h; fileState = 'ok';
+      try { await kvPut('fileHandle', h); } catch (e) {}
+      await runLocal(true);
+      bmsg('Saving to ' + h.name + ' after every change.');
+    } catch (e) { if (e && e.name !== 'AbortError') bmsg('Could not use that file.', true); }
+  }
+  async function stopBackupFile() {
+    fileHandle = null; fileState = 'none';
+    try { await kvDel('fileHandle'); } catch (e) {}
+    setStatus(); renderBanner(); bmsg('Stopped saving to a file.');
+  }
+
+  /* ---------- backup: Google Drive ---------- */
+  function tokenValid() { return !!token && Date.now() < tokenExp; }
+  function clientId() { return (GOOGLE_CLIENT_ID || ($('gClient') && $('gClient').value) || lsGet('hazri-gclient') || '').trim(); }
+  function connectDrive() {
+    var cid = clientId();
+    if (!cid) { if (route.name !== 'backup') nav('backup'); bmsg('Paste your Google Client ID first. The README explains how to get one.', true); return; }
+    if (!(window.google && google.accounts && google.accounts.oauth2)) { bmsg('Google sign-in did not load. Check your internet connection and try again.', true); return; }
+    lsSet('hazri-gclient', cid);
+    var tc = google.accounts.oauth2.initTokenClient({
+      client_id: cid, scope: DRIVE_SCOPE,
+      callback: function (r) {
+        if (r.error) { bmsg('Google sign-in failed: ' + r.error, true); return; }
+        token = r.access_token; tokenExp = Date.now() + ((+r.expires_in || 3600) - 60) * 1000;
+        lsSet('hazri-drive-on', '1'); driveErr = '';
+        bmsg('Google Drive connected.'); renderBanner(); setStatus(); runDrive();
+      },
+      error_callback: function () { bmsg('Google sign-in was closed or blocked. Allow pop-ups for this site and try again.', true); }
+    });
+    tc.requestAccessToken();
+  }
+  function disconnectDrive() {
+    try { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
+    token = null; tokenExp = 0; lsDel('hazri-drive-on'); lsDel('hazri-drivefile');
+    setStatus(); renderBanner(); bmsg('Disconnected from Google Drive.');
+  }
+  async function driveFetch(url, opts) {
+    opts = opts || {};
+    var h = Object.assign({ Authorization: 'Bearer ' + token }, opts.headers || {});
+    var r = await fetch(url, Object.assign({}, opts, { headers: h }));
+    if (r.status === 401) { var e1 = new Error('expired'); e1.status = 401; throw e1; }
+    if (!r.ok) { var e2 = new Error('Google Drive error ' + r.status); e2.status = r.status; throw e2; }
+    return r;
+  }
+  async function driveFindId() {
+    var id = lsGet('hazri-drivefile');
+    if (id) return id;
+    var q = encodeURIComponent("name='" + BACKUP_NAME + "' and trashed=false");
+    var j = await (await driveFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id)&orderBy=modifiedTime%20desc')).json();
+    id = j.files && j.files[0] && j.files[0].id;
+    if (id) lsSet('hazri-drivefile', id);
+    return id || '';
+  }
+  async function driveBackup() {
+    if (!tokenValid()) return;
+    var body = JSON.stringify(await buildBackup());
+    var id = await driveFindId();
+    if (id) {
+      try {
+        await driveFetch('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: body });
+        lastDrive = Date.now(); return;
+      } catch (e) { if (e.status !== 404) throw e; lsDel('hazri-drivefile'); }
+    }
+    var b = 'hazri' + uid();
+    var multi = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: BACKUP_NAME, mimeType: 'application/json' }) +
+      '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + b + '--';
+    var j = await (await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: multi })).json();
+    if (j.id) lsSet('hazri-drivefile', j.id);
+    lastDrive = Date.now();
+  }
+  function runDrive() {
+    chain.drive = chain.drive.then(driveBackup).then(function () { driveErr = ''; }, function (e) {
+      driveErr = (e && e.message) || 'error';
+      if (driveErr === 'expired') token = null;
+    }).then(function () { setStatus(); renderBanner(); });
+    return chain.drive;
+  }
+  async function restoreFromDrive() {
+    if (!tokenValid()) { bmsg('Connect Google Drive first.', true); return; }
+    try {
+      var id = await driveFindId();
+      if (!id) { bmsg('No backup found in your Google Drive yet.', true); return; }
+      var obj = await (await driveFetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media')).json();
+      askRestore(obj);
+    } catch (e) { bmsg('Could not read the backup from Google Drive.', true); }
+  }
+  function scheduleBackups() {
+    if (fileHandle) { clearTimeout(tLocal); tLocal = setTimeout(function () { runLocal(false); }, 1500); }
+    if (tokenValid()) { clearTimeout(tDrive); tDrive = setTimeout(runDrive, 5000); }
+  }
+
+  /* ---------- backup sheet and banners ---------- */
+  function bmsg(text, bad) {
+    var el = $('bMsg');
+    if (!el) return;
+    el.textContent = text; el.className = 'msg' + (bad ? ' bad' : ''); el.hidden = false;
+  }
+  function askRestore(obj) {
+    if (!obj || obj.app !== 'hazri-register' || typeof obj.people !== 'object') { bmsg('This file is not an Attendance Register backup.', true); return; }
+    pendingRestore = obj;
+    var n = Object.keys(obj.people).length;
+    $('restoreConfirm').innerHTML = '<div class="card"><p class="stat">Replace everything on this device with this backup (' + n + (n === 1 ? ' person' : ' people') + ')? This cannot be undone.</p>' +
+      '<div class="formbtns"><button class="btn dangerfill" data-act="confirmrestore">Yes, replace</button><button class="btn" data-act="cancelrestore">Cancel</button></div></div>';
+  }
+  function renderBackup() {
+    if (backupShown) { updateBackupUI(); return; }
+    backupShown = true;
+    var h = '<a class="back" href="#daily"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Daily</a>';
+    h += '<h2 class="ptitle">Backup</h2>';
+    h += '<p class="hint" style="margin-top:6px">Names and attendance are saved in this browser automatically. Use these to keep copies somewhere else.</p>';
+    h += '<div class="card"><div class="lbl">Backup file</div><p class="hint">Download a copy at any time, or restore from one.</p>' +
+      '<div class="formbtns"><button class="btn primary" data-act="download">Download backup</button>' +
+      '<label class="btn"><input class="sr" type="file" id="restoreInput" accept=".json,application/json">Restore from file</label></div></div>';
+    h += '<div class="card"><div class="lbl">Auto-save to this computer</div><div id="fileArea"></div></div>';
+    h += '<div class="card"><div class="lbl">Google Drive</div><p class="hint">Sign in with Google and the app keeps one backup file in your Drive up to date after every change.</p>' +
+      (GOOGLE_CLIENT_ID ? '' : '<div class="field"><label for="gClient">Google Client ID</label><input class="input" id="gClient" value="' + esc(lsGet('hazri-gclient')) + '" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off"></div>') +
+      '<div id="driveArea"></div></div>';
+    h += '<div id="restoreConfirm"></div><p class="msg" id="bMsg" role="status" hidden></p>';
+    $('backupInner').innerHTML = h;
+    $('backupView').scrollTop = 0;
+    updateBackupUI();
+  }
+  function updateBackupUI() {
+    var fa = $('fileArea'), da = $('driveArea');
+    if (!fa || !da) return;
+    if (!fileSupported) {
+      fa.innerHTML = '<p class="hint">This needs Chrome or Edge on a computer. On a phone, use Download backup or Google Drive.</p>';
+    } else if (!fileHandle) {
+      fa.innerHTML = '<p class="hint">Pick a backup file once, for example inside a folder that your drive app syncs. The app then rewrites it after every change while the page is open.</p>' +
+        '<div class="formbtns"><button class="btn" data-act="choosefile">Choose backup file</button></div>';
+    } else {
+      var st = fileState === 'ok' ? 'Saving to ' + esc(fileHandle.name) + (lastLocal ? '. Last saved ' + tm(lastLocal) + '.' : '.')
+        : fileState === 'needperm' ? 'Paused. Your browser asks you to allow access again after you reopen the page.'
+        : 'Could not write to ' + esc(fileHandle.name) + '.';
+      fa.innerHTML = '<p class="stat">' + st + '</p><div class="formbtns">' +
+        (fileState !== 'ok' ? '<button class="btn primary" data-act="resumefile">Resume</button>' : '<button class="btn" data-act="filenow">Save now</button>') +
+        '<button class="btn" data-act="stopfile">Stop</button></div>';
+    }
+    if (!tokenValid()) {
+      var was = lsGet('hazri-drive-on');
+      da.innerHTML = (was ? '<p class="stat">Connected before. Sign in again to resume backups.</p>' : '') +
+        (driveErr && driveErr !== 'expired' ? '<p class="stat">Last backup failed: ' + esc(driveErr) + '</p>' : '') +
+        '<div class="formbtns"><button class="btn primary" data-act="gconnect">' + (was ? 'Sign in again' : 'Connect Google Drive') + '</button></div>';
+    } else {
+      da.innerHTML = '<p class="stat">Connected.' + (lastDrive ? ' Last backup ' + tm(lastDrive) + '.' : '') + (driveErr && driveErr !== 'expired' ? ' Last attempt failed: ' + esc(driveErr) : '') + '</p>' +
+        '<div class="formbtns"><button class="btn" data-act="gnow">Back up now</button><button class="btn" data-act="grestore">Restore from Drive</button><button class="btn" data-act="gdisconnect">Disconnect</button></div>';
+    }
+  }
+  function renderBanner() {
+    var items = [];
+    if (!storeOK) items.push('<div class="notice">This browser cannot save data here. A private window may be the reason. Use Backup &rarr; Download backup before you close the page.</div>');
+    if (fileHandle && fileState === 'needperm') items.push('<div class="notice">Backup to your computer is paused. <button class="link" data-act="resumefile">Resume</button></div>');
+    if (fileHandle && fileState === 'error') items.push('<div class="notice">Could not write the backup file. <button class="link" data-act="resumefile">Try again</button></div>');
+    if (lsGet('hazri-drive-on') && !tokenValid()) items.push('<div class="notice">Google Drive backup is paused. <button class="link" data-act="gconnect">Sign in again</button></div>');
+    $('banners').innerHTML = items.join('');
+  }
+  function setStatus() {
+    var parts = [];
+    if (!S.ready) parts.push('Loading…');
+    else if (!storeOK) parts.push('Not saved on this device');
+    else parts.push(pt ? 'Saving…' : 'Saved on this device');
+    if (fileHandle && fileState === 'ok' && lastLocal) parts.push('File backup ' + tm(lastLocal));
+    if (tokenValid() && lastDrive) parts.push('Drive backup ' + tm(lastDrive));
+    $('syncState').textContent = parts.join(' · ');
+    updateBackupUI();
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var sheet = sheetRoute(route.name);
+    $('dailyView').hidden = !(route.name === 'daily' || sheet);
+    $('monthView').hidden = route.name !== 'month';
+    $('personView').hidden = route.name !== 'person';
+    $('backupView').hidden = route.name !== 'backup';
+    document.body.classList.toggle('lock', sheet);
+    if (route.name === 'month') $('tabMonth').setAttribute('aria-current', 'page'); else $('tabMonth').removeAttribute('aria-current');
+    if (route.name !== 'month') $('tabDaily').setAttribute('aria-current', 'page'); else $('tabDaily').removeAttribute('aria-current');
+    updateLists();
+    if (route.name === 'month') renderMonth(); else renderDay();
+    if (route.name === 'person') renderPerson();
+    if (route.name === 'backup') renderBackup();
+    setStatus();
+  }
+
+  /* ---------- events ---------- */
+  function go(d) { var t = todayStr(); if (d > t) d = t; viewDate = d; render(); }
+  function restPresent(deptName) {
+    var marks = marksFor(viewDate);
+    var ids = rosterFor(viewDate).filter(function (p) { return !marks[p.id] && (!deptName || p.dept === deptName); }).map(function (p) { return p.id; });
+    setMarks(viewDate, ids, 'P');
+  }
+  $('prevDay').onclick = function () { go(addDays(viewDate, -1)); };
+  $('nextDay').onclick = function () { go(addDays(viewDate, 1)); };
+  $('todayBtn').onclick = function () { go(todayStr()); };
+  $('datePick').onchange = function () { if (this.value) go(this.value); };
+  $('prevMonth').onclick = function () { reportMonth = addMonths(reportMonth, -1); render(); };
+  $('nextMonth').onclick = function () { if (reportMonth < todayStr().slice(0, 7)) { reportMonth = addMonths(reportMonth, 1); render(); } };
+  $('restAll').onclick = function () { restPresent(null); };
+  $('addBtn').onclick = function () { nav('new-person'); };
+
+  $('roster').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]');
+    if (!btn || btn.disabled) return;
+    var act = btn.getAttribute('data-act');
+    var row = btn.closest('[data-id]');
+    var id = row ? row.getAttribute('data-id') : null;
+    if (act === 'mark') {
+      var s = btn.getAttribute('data-s');
+      var cur = marksFor(viewDate)[id] || '';
+      setMarks(viewDate, [id], cur === s ? null : s);
+    } else if (act === 'restdept') {
+      restPresent(btn.closest('[data-dept]').getAttribute('data-dept'));
+    } else if (act === 'openadd') {
+      nav('new-person');
+    }
+  });
+
+  function handleBackupAct(act) {
+    if (act === 'download') downloadBackup().then(function () { bmsg('Backup file downloaded.'); }, function () { bmsg('Could not create the backup file.', true); });
+    else if (act === 'choosefile') chooseBackupFile();
+    else if (act === 'resumefile') runLocal(true);
+    else if (act === 'filenow') runLocal(false).then(function () { bmsg(fileState === 'ok' ? 'Saved to your file.' : 'Could not save to the file.', fileState !== 'ok'); });
+    else if (act === 'stopfile') stopBackupFile();
+    else if (act === 'gconnect') connectDrive();
+    else if (act === 'gnow') runDrive().then(function () { bmsg(driveErr ? 'Backup failed: ' + driveErr : 'Backed up to Google Drive.', !!driveErr); });
+    else if (act === 'grestore') restoreFromDrive();
+    else if (act === 'gdisconnect') disconnectDrive();
+    else if (act === 'confirmrestore') {
+      var obj = pendingRestore; pendingRestore = null; $('restoreConfirm').innerHTML = '';
+      restoreData(obj).then(function () { bmsg('Backup restored.'); }, function (e) { bmsg((e && e.message) || 'Could not restore this backup.', true); });
+    } else if (act === 'cancelrestore') { pendingRestore = null; $('restoreConfirm').innerHTML = ''; }
+  }
+  $('backupView').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]'); if (!btn || btn.disabled) return;
+    handleBackupAct(btn.getAttribute('data-act'));
+  });
+  $('banners').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]'); if (!btn) return;
+    handleBackupAct(btn.getAttribute('data-act'));
+  });
+  $('backupView').addEventListener('change', function (e) {
+    if (e.target.id !== 'restoreInput') return;
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { try { askRestore(JSON.parse(r.result)); } catch (x) { bmsg('This file is not an Attendance Register backup.', true); } };
+    r.onerror = function () { bmsg('Could not read that file.', true); };
+    r.readAsText(f);
+  });
+
+  var pv = $('personView');
+  pv.addEventListener('submit', function (e) { e.preventDefault(); savePerson(); });
+  pv.addEventListener('input', function (e) {
+    if (e.target.id === 'fAadhaar') e.target.value = fmtAadhaar(e.target.value);
+    if (e.target.id === 'fName' && !(draftPhoto !== undefined ? draftPhoto : formPhoto)) showPhoto();
+  });
+  pv.addEventListener('change', function (e) {
+    var id = e.target.id;
+    if (id !== 'photoInput' && id !== 'cardInput') return;
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    var key = formKey;
+    if (id === 'photoInput') {
+      resizeImage(f, [[256, 0.82], [256, 0.6]], true).then(function (url) {
+        if (formKey !== key) return; draftPhoto = url; showPhoto();
+      }, function () { showFormErr('Could not read this photo. Try a JPG or PNG.'); });
+    } else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      if (f.size > 15 * 1024 * 1024) return showFormErr('This PDF is too large. Use a file under 15 MB.');
+      draftCard = { pdf: f, name: f.name }; showCard();
+    } else {
+      resizeImage(f, [[1000, 0.7], [800, 0.55], [640, 0.5]], false).then(function (url) {
+        if (formKey !== key) return; draftCard = { image: url }; showCard();
+      }, function () { showFormErr('Could not read this photo. Try a JPG or PNG.'); });
+    }
+  });
+  pv.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    var id = route.id;
+    if (act === 'rmphoto') { draftPhoto = ''; showPhoto(); }
+    else if (act === 'rmcard') { draftCard = {}; showCard(); }
+    else if (act === 'openpdf') {
+      var c = draftCard !== undefined ? draftCard : curCard;
+      if (c.pdf) { var u = URL.createObjectURL(c.pdf); window.open(u, '_blank'); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+    } else if (act === 'askremove') {
+      var p = S.people[id]; if (!p) return;
+      $('rmArea').innerHTML = '<p class="hint" style="margin-bottom:10px">Remove ' + esc(p.name) + ' from tomorrow onward?</p>' +
+        '<div class="formbtns" style="margin-top:0"><button class="btn dangerfill" data-act="doremove">Yes, remove</button><button class="btn" data-act="keep">Keep</button></div>';
+    } else if (act === 'keep') {
+      var q = S.people[id]; if (!q) return;
+      $('rmArea').innerHTML = '<button class="btn danger" data-act="askremove">Remove ' + esc(q.name) + '</button>';
+    } else if (act === 'doremove') {
+      patchPerson(id, { end: todayStr() }); nav('daily');
+    } else if (act === 'restore') {
+      patchPerson(id, { end: null }); nav('daily');
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && sheetRoute(route.name)) nav('daily');
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { if (pt) flush(); return; }
+    var t = todayStr();
+    if (t !== lastToday) {
+      if (viewDate === lastToday) viewDate = t;
+      if (reportMonth === lastToday.slice(0, 7)) reportMonth = t.slice(0, 7);
+      lastToday = t;
+      render();
+    }
+  });
+  window.addEventListener('pagehide', function () { if (pt) flush(); });
+
+  /* ---------- start ---------- */
+  async function init() {
+    route = parseRoute();
+    render();
+    try {
+      IDB = await openDb();
+      var st = await kvGet('state');
+      if (st) { S.people = st.people || {}; S.att = st.att || {}; }
+      try {
+        var fh = await kvGet('fileHandle');
+        if (fh && fileSupported) {
+          fileHandle = fh;
+          fileState = (await fh.queryPermission({ mode: 'readwrite' })) === 'granted' ? 'ok' : 'needperm';
+        }
+      } catch (e) {}
+    } catch (e) { storeOK = false; }
+    S.ready = true;
+    render(); renderBanner();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
