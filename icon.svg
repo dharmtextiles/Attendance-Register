@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Attendance Register">
-  <rect width="512" height="512" rx="112" fill="#27348B"/>
-  <rect x="104" y="128" width="304" height="288" rx="36" fill="#FFFFFF"/>
-  <path d="M104 164a36 36 0 0 1 36-36h232a36 36 0 0 1 36 36v44H104z" fill="#9BA8FF"/>
-  <rect x="164" y="88" width="28" height="68" rx="14" fill="#FFFFFF"/>
-  <rect x="320" y="88" width="28" height="68" rx="14" fill="#FFFFFF"/>
-  <path d="M178 316l54 54 104-112" fill="none" stroke="#2E9E63" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
